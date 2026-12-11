@@ -52,7 +52,7 @@ flowchart LR
 
 ## Roadmap
 
-- [ ] Architecture
+- [x] Architecture
 - [ ] Core proxy and streaming
 - [ ] Authentication and rate limiting
 - [ ] Caching and fallback
@@ -64,3 +64,7 @@ flowchart LR
 - Branches: `type/short-name`
 - Commits: [Conventional Commits](https://www.conventionalcommits.org)
 - All changes reach `main` through pull requests
+
+## Documentation
+
+- [Architecture](docs/architecture.md)

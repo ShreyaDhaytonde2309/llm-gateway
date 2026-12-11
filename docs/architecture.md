@@ -1,0 +1,130 @@
+# Architecture
+
+## Components
+
+```mermaid
+flowchart LR
+    Client[Client App] --> API[Gateway API]
+    Dashboard[Dashboard] --> API
+    API --> Redis[(Redis)]
+    API --> Chroma[(ChromaDB)]
+    API --> Providers[LLM Providers]
+    API --> MySQL[(MySQL)]
+    Redis --> Worker[Log Worker]
+    Worker --> MySQL
+```
+
+| Component | Responsibility |
+|---|---|
+| Gateway API | Authentication, rate limiting, caching, routing |
+| Redis | Rate limit counters, exact cache, log queue |
+| ChromaDB | Semantic cache |
+| MySQL | Users, API keys, request logs, model prices |
+| Log Worker | Moves request logs from the queue to MySQL |
+| Dashboard | Usage, cost and latency views |
+
+## Request Flow
+
+1. Validate the API key
+2. Check the rate limit
+3. Look for an exact match, then a semantic match
+4. On a miss, call the primary provider
+5. On failure, call the backup provider
+6. Stream the response to the client
+7. Queue the request log
+
+## API
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/health` | Service health |
+| POST | `/v1/chat/completions` | Chat completion |
+| POST | `/v1/keys` | Create an API key |
+| DELETE | `/v1/keys/:id` | Revoke an API key |
+| GET | `/v1/usage` | Usage and cost summary |
+
+## Data Model
+
+```mermaid
+erDiagram
+    users ||--o{ api_keys : owns
+    api_keys ||--o{ request_logs : generates
+    model_prices ||--o{ request_logs : prices
+    users {
+        bigint id PK
+        string email UK
+        datetime created_at
+    }
+    api_keys {
+        bigint id PK
+        bigint user_id FK
+        string key_hash UK
+        int rate_limit_per_minute
+        datetime revoked_at
+    }
+    request_logs {
+        bigint id PK
+        bigint api_key_id FK
+        string model FK
+        int prompt_tokens
+        int completion_tokens
+        decimal cost_usd
+        int latency_ms
+        string cache_status
+        int status_code
+        datetime created_at
+    }
+    model_prices {
+        string model PK
+        string provider
+        decimal input_price_per_million
+        decimal output_price_per_million
+    }
+```
+
+## Folder Structure
+
+```text
+llm-gateway/
+├── apps/
+│   ├── gateway/
+│   │   ├── src/
+│   │   │   ├── config/
+│   │   │   ├── routes/
+│   │   │   ├── controllers/
+│   │   │   ├── services/
+│   │   │   ├── repositories/
+│   │   │   ├── providers/
+│   │   │   ├── middleware/
+│   │   │   ├── workers/
+│   │   │   ├── types/
+│   │   │   ├── utils/
+│   │   │   ├── app.ts
+│   │   │   └── server.ts
+│   │   └── tests/
+│   └── dashboard/
+├── docs/
+├── .github/workflows/
+├── docker-compose.yml
+└── README.md
+```
+
+## Layers
+
+| Layer | Rule |
+|---|---|
+| Routes | Map URLs to controllers |
+| Controllers | Handle request and response only |
+| Services | Hold business logic |
+| Repositories | The only layer that queries MySQL |
+| Providers | One adapter per LLM provider, sharing one interface |
+
+## Design Decisions
+
+| Decision | Reason |
+|---|---|
+| OpenAI-compatible API | Existing apps only change their base URL |
+| Hashed API keys | A database leak does not expose usable keys |
+| Cache scoped per user | Responses never cross accounts |
+| Queued logging | Database writes do not delay responses |
+| Cache errors are ignored | A cache outage does not stop requests |
