@@ -68,3 +68,12 @@ flowchart LR
 ## Documentation
 
 - [Architecture](docs/architecture.md)
+
+## Development
+
+```bash
+npm install
+npm run lint
+npm run typecheck
+npm run build
+```
