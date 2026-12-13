@@ -1,4 +1,5 @@
 const DEFAULT_PORT = 3000;
+const DEFAULT_OPENAI_BASE_URL = 'https://api.openai.com/v1';
 
 function readPort(value: string | undefined): number {
   const port = Number(value ?? DEFAULT_PORT);
@@ -10,6 +11,17 @@ function readPort(value: string | undefined): number {
   return port;
 }
 
+function readOptional(value: string | undefined): string | undefined {
+  return value === undefined || value === '' ? undefined : value;
+}
+
 export const env = {
   port: readPort(process.env.PORT),
+  openai: {
+    apiKey: readOptional(process.env.OPENAI_API_KEY),
+    baseUrl: (readOptional(process.env.OPENAI_BASE_URL) ?? DEFAULT_OPENAI_BASE_URL).replace(
+      /\/+$/,
+      '',
+    ),
+  },
 } as const;
