@@ -3,14 +3,15 @@ import { HttpError } from '../utils/http-error.js';
 import { OpenAiProvider } from './openai.js';
 import type { Provider } from './types.js';
 
+function unconfigured(): Promise<never> {
+  return Promise.reject(new HttpError(503, 'No provider configured'));
+}
+
 export function createProvider(): Provider {
   const { apiKey, baseUrl } = env.openai;
 
   if (apiKey === undefined) {
-    return {
-      name: 'unconfigured',
-      chat: () => Promise.reject(new HttpError(503, 'No provider configured')),
-    };
+    return { name: 'unconfigured', chat: unconfigured, chatStream: unconfigured };
   }
 
   return new OpenAiProvider(apiKey, baseUrl);

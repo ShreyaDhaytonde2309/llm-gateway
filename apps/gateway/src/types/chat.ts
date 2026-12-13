@@ -10,7 +10,7 @@ export const chatRequestSchema = z.looseObject({
       }),
     )
     .min(1),
-  stream: z.literal(false, { error: 'Streaming is not supported yet' }).optional(),
+  stream: z.boolean().optional(),
 });
 
 export const chatCompletionSchema = z.looseObject({

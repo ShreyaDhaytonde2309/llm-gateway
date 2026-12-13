@@ -53,7 +53,7 @@ flowchart LR
 ## Roadmap
 
 - [x] Architecture
-- [ ] Core proxy and streaming
+- [x] Core proxy and streaming
 - [ ] Authentication and rate limiting
 - [ ] Caching and fallback
 - [ ] Dashboard
