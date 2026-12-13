@@ -14,7 +14,9 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "dev": "npm run dev --workspace @llm-gateway/gateway",
+    "start": "npm run start --workspace @llm-gateway/gateway"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
