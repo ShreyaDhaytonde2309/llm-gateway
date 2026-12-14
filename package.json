@@ -19,7 +19,8 @@
     "start": "npm run start --workspace @llm-gateway/gateway",
     "services:up": "docker compose up -d --wait",
     "services:down": "docker compose down",
-    "services:logs": "docker compose logs -f"
+    "services:logs": "docker compose logs -f",
+    "migrate": "npm run migrate --workspace @llm-gateway/gateway"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

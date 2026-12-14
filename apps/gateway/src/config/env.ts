@@ -15,6 +15,16 @@ function readOptional(value: string | undefined): string | undefined {
   return value === undefined || value === '' ? undefined : value;
 }
 
+function readRequired(name: string): string {
+  const value = readOptional(process.env[name]);
+
+  if (value === undefined) {
+    throw new Error(`Missing required environment variable: ${name}`);
+  }
+
+  return value;
+}
+
 export const env = {
   port: readPort(process.env.PORT),
   openai: {
@@ -23,5 +33,11 @@ export const env = {
       /\/+$/,
       '',
     ),
+  },
+  database: {
+    url: readRequired('DATABASE_URL'),
+  },
+  admin: {
+    token: readRequired('ADMIN_API_TOKEN'),
   },
 } as const;

@@ -128,3 +128,4 @@ llm-gateway/
 | Cache scoped per user | Responses never cross accounts |
 | Queued logging | Database writes do not delay responses |
 | Cache errors are ignored | A cache outage does not stop requests |
+| Admin token guards key management | Keys can be issued before user accounts exist |
