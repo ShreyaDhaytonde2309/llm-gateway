@@ -1,19 +1,28 @@
 import express, { type Express } from 'express';
+import { env } from './config/env.js';
 import { createChatController } from './controllers/chat.controller.js';
+import { createKeyController } from './controllers/keys.controller.js';
+import { pool } from './db/pool.js';
+import { adminAuth, apiKeyAuth } from './middleware/auth.js';
 import { errorHandler, notFound } from './middleware/errors.js';
 import { createProvider } from './providers/index.js';
+import { ApiKeyRepository } from './repositories/api-key.repository.js';
 import { createChatRouter } from './routes/chat.js';
 import { healthRouter } from './routes/health.js';
+import { createKeysRouter } from './routes/keys.js';
+import { ApiKeyService } from './services/api-key.service.js';
 import { ChatService } from './services/chat.service.js';
 
 export function createApp(): Express {
   const app = express();
+  const apiKeyService = new ApiKeyService(new ApiKeyRepository(pool));
   const chatService = new ChatService(createProvider());
 
   app.disable('x-powered-by');
   app.use(express.json({ limit: '1mb' }));
   app.use(healthRouter);
-  app.use(createChatRouter(createChatController(chatService)));
+  app.use(createKeysRouter(adminAuth(env.admin.token), createKeyController(apiKeyService)));
+  app.use(createChatRouter(apiKeyAuth(apiKeyService), createChatController(chatService)));
   app.use(notFound);
   app.use(errorHandler);
 
