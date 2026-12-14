@@ -73,6 +73,7 @@ flowchart LR
 
 ```bash
 npm install
+npm run services:up
 npm run lint
 npm run typecheck
 npm run build
