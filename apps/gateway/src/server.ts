@@ -1,8 +1,13 @@
 import { createApp } from './app.js';
 import { env } from './config/env.js';
 import { pool } from './db/pool.js';
+import { redis } from './redis/client.js';
 
 const app = createApp();
+
+redis.connect().catch((error: unknown) => {
+  console.error('redis connect failed:', error instanceof Error ? error.message : String(error));
+});
 
 const server = app.listen(env.port, (error) => {
   if (error) {
@@ -13,17 +18,16 @@ const server = app.listen(env.port, (error) => {
   console.log(`gateway listening on port ${String(env.port)}`);
 });
 
+async function closeConnections(): Promise<void> {
+  await Promise.allSettled([pool.end(), redis.isOpen ? redis.close() : Promise.resolve()]);
+}
+
 function shutdown(signal: string): void {
   console.log(`${signal} received, shutting down`);
   server.close((closeError) => {
-    void pool
-      .end()
-      .catch((poolError: unknown) => {
-        console.error(poolError);
-      })
-      .finally(() => {
-        process.exit(closeError ? 1 : 0);
-      });
+    void closeConnections().finally(() => {
+      process.exit(closeError ? 1 : 0);
+    });
   });
 }
 

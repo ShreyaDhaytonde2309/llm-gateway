@@ -24,7 +24,10 @@ export class OpenAiProvider implements Provider {
   }
 
   async chatStream(request: ChatRequest): Promise<ChatStream> {
-    const response = await this.post(request);
+    const response = await this.post({
+      ...request,
+      stream_options: { ...request.stream_options, include_usage: true },
+    });
 
     if (response.body === null) {
       throw new HttpError(502, 'Provider returned an empty stream');

@@ -3,6 +3,7 @@ import type { RequestHandler } from 'express';
 import type { ApiKeyService } from '../services/api-key.service.js';
 import { readBearerToken } from '../utils/bearer.js';
 import { HttpError } from '../utils/http-error.js';
+import { contextFor } from '../utils/request-context.js';
 
 function digest(value: string): Buffer {
   return createHash('sha256').update(value).digest();
@@ -22,7 +23,7 @@ export function apiKeyAuth(service: ApiKeyService): RequestHandler {
       throw new HttpError(401, 'Invalid API key');
     }
 
-    res.locals.apiKey = record;
+    contextFor(res).apiKey = record;
     next();
   };
 }
