@@ -20,7 +20,8 @@
     "services:up": "docker compose up -d --wait",
     "services:down": "docker compose down",
     "services:logs": "docker compose logs -f",
-    "migrate": "npm run migrate --workspace @llm-gateway/gateway"
+    "migrate": "npm run migrate --workspace @llm-gateway/gateway",
+    "worker": "npm run worker --workspace @llm-gateway/gateway"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

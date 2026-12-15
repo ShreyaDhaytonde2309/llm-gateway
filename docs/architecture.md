@@ -49,7 +49,6 @@ flowchart LR
 erDiagram
     users ||--o{ api_keys : owns
     api_keys ||--o{ request_logs : generates
-    model_prices ||--o{ request_logs : prices
     users {
         bigint id PK
         string email UK
@@ -65,7 +64,7 @@ erDiagram
     request_logs {
         bigint id PK
         bigint api_key_id FK
-        string model FK
+        string model
         int prompt_tokens
         int completion_tokens
         decimal cost_usd
@@ -129,3 +128,6 @@ llm-gateway/
 | Queued logging | Database writes do not delay responses |
 | Cache errors are ignored | A cache outage does not stop requests |
 | Admin token guards key management | Keys can be issued before user accounts exist |
+| Request logs keep the model name without a foreign key | Unpriced or invalid models are still logged, with no cost |
+| Log queue moves entries to a processing list | An entry is removed only after the MySQL insert, so a worker crash loses nothing |
+| Stream usage is always requested from the provider | Costs are tracked for streams, and the extra usage chunk is hidden unless the client asked for it |

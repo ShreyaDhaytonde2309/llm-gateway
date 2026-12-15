@@ -37,6 +37,9 @@ export const env = {
   database: {
     url: readRequired('DATABASE_URL'),
   },
+  redis: {
+    url: readRequired('REDIS_URL'),
+  },
   admin: {
     token: readRequired('ADMIN_API_TOKEN'),
   },
