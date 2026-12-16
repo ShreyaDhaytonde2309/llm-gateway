@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const cacheStatusSchema = z.enum(['none', 'hit', 'miss', 'bypass']);
+export const cacheStatusSchema = z.enum(['none', 'hit', 'semantic_hit', 'miss', 'bypass']);
 
 export const requestLogSchema = z.object({
   apiKeyId: z.number().int().positive(),

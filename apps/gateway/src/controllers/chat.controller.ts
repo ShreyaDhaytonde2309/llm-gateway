@@ -27,9 +27,9 @@ export function createChatController(service: ChatService) {
       const result = await service.stream(request, scope);
 
       if (result.kind === 'cached') {
-        context.cacheStatus = 'hit';
+        context.cacheStatus = result.cacheStatus;
         context.usage = result.usage;
-        res.setHeader('X-Cache', 'HIT');
+        res.setHeader('X-Cache', result.cacheStatus.toUpperCase());
         startEventStream(res);
         res.end(result.body);
         return;

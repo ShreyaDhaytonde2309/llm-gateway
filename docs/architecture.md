@@ -137,3 +137,9 @@ llm-gateway/
 | Streams are cached as the exact bytes sent | A hit replays the stream without calling the provider, and aborted or truncated streams are never stored |
 | Cache-Control no-cache or no-store skips the cache | Clients can ask for a fresh answer, and the response reports HIT, MISS or BYPASS in X-Cache |
 | Cache hits are logged with zero tokens | A hit costs nothing and shows as a hit in the request log |
+| Semantic cache is checked only after an exact miss | The cheap Redis lookup runs first, and the embedding call is made only when it can help |
+| Semantic cache only handles one-turn prompts | Only requests with a single user message and no assistant turns are matched by meaning, so a similar last message never skips earlier context |
+| Semantic matches need the same user and the same request parameters | A hit never crosses accounts, and a different model, temperature or system prompt never matches |
+| Semantic cache uses cosine similarity with a strict default threshold of 0.92 | A near miss is cheaper than a wrong answer, and SEMANTIC_CACHE_THRESHOLD tunes it |
+| Semantic hits report SEMANTIC_HIT and are logged as semantic_hit | A hit by meaning is told apart from an exact hit in headers and logs |
+| Semantic cache fails open and is off without CHROMA_URL | A ChromaDB or embeddings outage is treated as a miss and never fails a request |
