@@ -1,4 +1,5 @@
 import type { ExactCache } from '../cache/exact-cache.js';
+import type { SemanticCache, SemanticHandle } from '../cache/semantic-cache.js';
 import type { ChatStream, Provider } from '../providers/types.js';
 import type { ChatRequest, Usage } from '../types/chat.js';
 import type { CacheStatus } from '../types/request-log.js';
@@ -15,7 +16,7 @@ export interface CompletionResult {
 }
 
 export type StreamResult =
-  | { kind: 'cached'; body: string; usage: Usage }
+  | { kind: 'cached'; body: string; usage: Usage; cacheStatus: CacheStatus }
   | {
       kind: 'live';
       stream: ChatStream;
@@ -23,40 +24,41 @@ export type StreamResult =
       save: (body: string) => Promise<void>;
     };
 
+interface Lookup {
+  hit: { body: string; status: CacheStatus } | undefined;
+  handle: SemanticHandle | undefined;
+}
+
 const NO_USAGE: Usage = { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 };
+const NO_LOOKUP: Lookup = { hit: undefined, handle: undefined };
 
 export class ChatService {
   constructor(
     private readonly provider: Provider,
-    private readonly cache: ExactCache,
+    private readonly exact: ExactCache,
+    private readonly semantic: SemanticCache | undefined,
   ) {}
 
   async complete(request: ChatRequest, scope: CacheScope): Promise<CompletionResult> {
-    if (!scope.bypass) {
-      const cached = await this.cache.get(scope.userId, request);
+    const { hit, handle } = await this.find(request, scope);
 
-      if (cached !== undefined) {
-        return { body: cached, usage: NO_USAGE, cacheStatus: 'hit' };
-      }
+    if (hit !== undefined) {
+      return { body: hit.body, usage: NO_USAGE, cacheStatus: hit.status };
     }
 
     const completion = await this.provider.chat(request);
     const body = JSON.stringify(completion);
 
-    if (!scope.bypass) {
-      void this.cache.set(scope.userId, request, body);
-    }
+    void this.persist(request, scope, handle, body);
 
     return { body, usage: completion.usage, cacheStatus: scope.bypass ? 'bypass' : 'miss' };
   }
 
   async stream(request: ChatRequest, scope: CacheScope): Promise<StreamResult> {
-    if (!scope.bypass) {
-      const cached = await this.cache.get(scope.userId, request);
+    const { hit, handle } = await this.find(request, scope);
 
-      if (cached !== undefined) {
-        return { kind: 'cached', body: cached, usage: NO_USAGE };
-      }
+    if (hit !== undefined) {
+      return { kind: 'cached', body: hit.body, usage: NO_USAGE, cacheStatus: hit.status };
     }
 
     const stream = await this.provider.chatStream(request);
@@ -65,8 +67,51 @@ export class ChatService {
       kind: 'live',
       stream,
       cacheStatus: scope.bypass ? 'bypass' : 'miss',
-      save: (body) =>
-        scope.bypass ? Promise.resolve() : this.cache.set(scope.userId, request, body),
+      save: (body) => this.persist(request, scope, handle, body),
     };
+  }
+
+  private async find(request: ChatRequest, scope: CacheScope): Promise<Lookup> {
+    if (scope.bypass) {
+      return NO_LOOKUP;
+    }
+
+    const exact = await this.exact.get(scope.userId, request);
+
+    if (exact !== undefined) {
+      return { hit: { body: exact, status: 'hit' }, handle: undefined };
+    }
+
+    const semantic = await this.semantic?.lookup(scope.userId, request);
+
+    if (semantic?.body !== undefined) {
+      void this.exact.set(scope.userId, request, semantic.body);
+
+      return {
+        hit: { body: semantic.body, status: 'semantic_hit' },
+        handle: semantic.handle,
+      };
+    }
+
+    return { hit: undefined, handle: semantic?.handle };
+  }
+
+  private async persist(
+    request: ChatRequest,
+    scope: CacheScope,
+    handle: SemanticHandle | undefined,
+    body: string,
+  ): Promise<void> {
+    if (scope.bypass) {
+      return;
+    }
+
+    const writes = [this.exact.set(scope.userId, request, body)];
+
+    if (handle !== undefined && this.semantic !== undefined) {
+      writes.push(this.semantic.store(handle, body));
+    }
+
+    await Promise.all(writes);
   }
 }

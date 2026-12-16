@@ -8,11 +8,16 @@ function unconfigured(): Promise<never> {
 }
 
 export function createProvider(): Provider {
-  const { apiKey, baseUrl } = env.openai;
+  const { apiKey, baseUrl, embeddingModel } = env.openai;
 
   if (apiKey === undefined) {
-    return { name: 'unconfigured', chat: unconfigured, chatStream: unconfigured };
+    return {
+      name: 'unconfigured',
+      chat: unconfigured,
+      chatStream: unconfigured,
+      embed: unconfigured,
+    };
   }
 
-  return new OpenAiProvider(apiKey, baseUrl);
+  return new OpenAiProvider(apiKey, baseUrl, embeddingModel);
 }
