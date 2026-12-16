@@ -5,16 +5,19 @@ import { createKeyController } from './controllers/keys.controller.js';
 import { pool } from './db/pool.js';
 import { adminAuth, apiKeyAuth } from './middleware/auth.js';
 import { errorHandler, notFound } from './middleware/errors.js';
+import { rateLimit } from './middleware/rate-limit.js';
 import { requestLogging } from './middleware/request-log.js';
 import { createProvider } from './providers/index.js';
 import { RequestLogQueue } from './queue/request-log-queue.js';
 import { redis } from './redis/client.js';
+import { TokenBucketLimiter } from './redis/token-bucket-limiter.js';
 import { ApiKeyRepository } from './repositories/api-key.repository.js';
 import { createChatRouter } from './routes/chat.js';
 import { healthRouter } from './routes/health.js';
 import { createKeysRouter } from './routes/keys.js';
 import { ApiKeyService } from './services/api-key.service.js';
 import { ChatService } from './services/chat.service.js';
+import { RateLimitService } from './services/rate-limit.service.js';
 import { RequestLogService } from './services/request-log.service.js';
 
 export function createApp(): Express {
@@ -22,6 +25,7 @@ export function createApp(): Express {
   const apiKeyService = new ApiKeyService(new ApiKeyRepository(pool));
   const chatService = new ChatService(createProvider());
   const requestLogService = new RequestLogService(new RequestLogQueue(redis));
+  const rateLimitService = new RateLimitService(new TokenBucketLimiter(redis));
 
   app.disable('x-powered-by');
   app.use(express.json({ limit: '1mb' }));
@@ -29,8 +33,7 @@ export function createApp(): Express {
   app.use(createKeysRouter(adminAuth(env.admin.token), createKeyController(apiKeyService)));
   app.use(
     createChatRouter(
-      apiKeyAuth(apiKeyService),
-      requestLogging(requestLogService),
+      [apiKeyAuth(apiKeyService), requestLogging(requestLogService), rateLimit(rateLimitService)],
       createChatController(chatService),
     ),
   );

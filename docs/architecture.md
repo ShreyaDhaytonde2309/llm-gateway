@@ -131,3 +131,5 @@ llm-gateway/
 | Request logs keep the model name without a foreign key | Unpriced or invalid models are still logged, with no cost |
 | Log queue moves entries to a processing list | An entry is removed only after the MySQL insert, so a worker crash loses nothing |
 | Stream usage is always requested from the provider | Costs are tracked for streams, and the extra usage chunk is hidden unless the client asked for it |
+| Rate limiter is a token bucket in one Redis script | The check and refill are atomic, Retry-After is exact, and a key may burst up to its per-minute allowance |
+| Rate limiter fails open | A Redis outage does not stop requests |
