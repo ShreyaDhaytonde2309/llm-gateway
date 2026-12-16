@@ -1,5 +1,6 @@
 const DEFAULT_PORT = 3000;
 const DEFAULT_OPENAI_BASE_URL = 'https://api.openai.com/v1';
+const DEFAULT_CACHE_TTL_SECONDS = 3600;
 
 function readPort(value: string | undefined): number {
   const port = Number(value ?? DEFAULT_PORT);
@@ -25,6 +26,22 @@ function readRequired(name: string): string {
   return value;
 }
 
+function readPositiveInt(name: string, fallback: number): number {
+  const raw = readOptional(process.env[name]);
+
+  if (raw === undefined) {
+    return fallback;
+  }
+
+  const value = Number(raw);
+
+  if (!Number.isInteger(value) || value <= 0) {
+    throw new Error(`Invalid ${name}: ${raw}`);
+  }
+
+  return value;
+}
+
 export const env = {
   port: readPort(process.env.PORT),
   openai: {
@@ -42,5 +59,8 @@ export const env = {
   },
   admin: {
     token: readRequired('ADMIN_API_TOKEN'),
+  },
+  cache: {
+    ttlSeconds: readPositiveInt('CACHE_TTL_SECONDS', DEFAULT_CACHE_TTL_SECONDS),
   },
 } as const;

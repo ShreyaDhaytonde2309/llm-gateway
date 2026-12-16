@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 import type { ChatService } from '../services/chat.service.js';
 import { chatRequestSchema } from '../types/chat.js';
+import { wantsFreshResponse } from '../utils/cache-control.js';
 import { pipeStream, startEventStream } from '../utils/event-stream.js';
 import { contextFor } from '../utils/request-context.js';
 import { createUsageTap } from '../utils/usage-tap.js';
@@ -11,16 +12,41 @@ export function createChatController(service: ChatService) {
     const request = parseOrThrow(chatRequestSchema, req.body);
     const context = contextFor(res);
 
+    if (context.apiKey === undefined) {
+      throw new Error('Chat requires an authenticated API key');
+    }
+
+    const scope = {
+      userId: context.apiKey.userId,
+      bypass: wantsFreshResponse(req.headers['cache-control']),
+    };
+
     context.model = request.model;
 
     if (request.stream === true) {
-      const stream = await service.stream(request);
+      const result = await service.stream(request, scope);
+
+      if (result.kind === 'cached') {
+        context.cacheStatus = 'hit';
+        context.usage = result.usage;
+        res.setHeader('X-Cache', 'HIT');
+        startEventStream(res);
+        res.end(result.body);
+        return;
+      }
+
       const tap = createUsageTap(request.stream_options?.include_usage === true);
 
+      context.cacheStatus = result.cacheStatus;
+      res.setHeader('X-Cache', result.cacheStatus.toUpperCase());
       startEventStream(res);
 
       try {
-        await pipeStream(stream, res, tap);
+        const body = await pipeStream(result.stream, res, tap);
+
+        if (body !== undefined) {
+          await result.save(body);
+        }
       } finally {
         const usage = tap.usage();
 
@@ -32,12 +58,15 @@ export function createChatController(service: ChatService) {
       return;
     }
 
-    const completion = await service.complete(request);
+    const result = await service.complete(request, scope);
 
-    if (completion.usage !== undefined) {
-      context.usage = completion.usage;
+    context.cacheStatus = result.cacheStatus;
+
+    if (result.usage !== undefined) {
+      context.usage = result.usage;
     }
 
-    res.json(completion);
+    res.setHeader('X-Cache', result.cacheStatus.toUpperCase());
+    res.type('json').send(result.body);
   };
 }

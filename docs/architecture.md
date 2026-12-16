@@ -133,3 +133,7 @@ llm-gateway/
 | Stream usage is always requested from the provider | Costs are tracked for streams, and the extra usage chunk is hidden unless the client asked for it |
 | Rate limiter is a token bucket in one Redis script | The check and refill are atomic, Retry-After is exact, and a key may burst up to its per-minute allowance |
 | Rate limiter fails open | A Redis outage does not stop requests |
+| Exact cache key is a canonical hash of the request | The order of keys in the request JSON does not change the key |
+| Streams are cached as the exact bytes sent | A hit replays the stream without calling the provider, and aborted or truncated streams are never stored |
+| Cache-Control no-cache or no-store skips the cache | Clients can ask for a fresh answer, and the response reports HIT, MISS or BYPASS in X-Cache |
+| Cache hits are logged with zero tokens | A hit costs nothing and shows as a hit in the request log |

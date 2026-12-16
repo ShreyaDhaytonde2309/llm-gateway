@@ -1,4 +1,5 @@
 import express, { type Express } from 'express';
+import { ExactCache } from './cache/exact-cache.js';
 import { env } from './config/env.js';
 import { createChatController } from './controllers/chat.controller.js';
 import { createKeyController } from './controllers/keys.controller.js';
@@ -23,7 +24,10 @@ import { RequestLogService } from './services/request-log.service.js';
 export function createApp(): Express {
   const app = express();
   const apiKeyService = new ApiKeyService(new ApiKeyRepository(pool));
-  const chatService = new ChatService(createProvider());
+  const chatService = new ChatService(
+    createProvider(),
+    new ExactCache(redis, env.cache.ttlSeconds),
+  );
   const requestLogService = new RequestLogService(new RequestLogQueue(redis));
   const rateLimitService = new RateLimitService(new TokenBucketLimiter(redis));
 
