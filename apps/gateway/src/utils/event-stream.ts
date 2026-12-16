@@ -2,6 +2,9 @@ import type { Response } from 'express';
 import type { ChatStream } from '../providers/types.js';
 import type { UsageTap } from './usage-tap.js';
 
+const MAX_CAPTURE_BYTES = 1_048_576;
+const DONE_PATTERN = /data: ?\[DONE\]\s*$/;
+
 function waitForDrain(res: Response): Promise<void> {
   return new Promise((resolve) => {
     const done = (): void => {
@@ -33,12 +36,29 @@ export function startEventStream(res: Response): void {
   res.flushHeaders();
 }
 
-export async function pipeStream(stream: ChatStream, res: Response, tap: UsageTap): Promise<void> {
+export async function pipeStream(
+  stream: ChatStream,
+  res: Response,
+  tap: UsageTap,
+): Promise<string | undefined> {
   const reader = stream.getReader();
+  const captured: Uint8Array[] = [];
+  const state = { size: 0, clientClosed: false };
 
   res.on('close', () => {
+    state.clientClosed = true;
     void reader.cancel().catch(() => undefined);
   });
+
+  async function forward(bytes: Uint8Array): Promise<void> {
+    state.size += bytes.length;
+
+    if (state.size <= MAX_CAPTURE_BYTES) {
+      captured.push(bytes);
+    }
+
+    await write(res, bytes);
+  }
 
   for (;;) {
     const { done, value } = await reader.read();
@@ -47,9 +67,20 @@ export async function pipeStream(stream: ChatStream, res: Response, tap: UsageTa
       break;
     }
 
-    await write(res, tap.transform(value));
+    await forward(tap.transform(value));
   }
 
-  await write(res, tap.flush());
+  await forward(tap.flush());
+
+  const complete = !state.clientClosed && state.size <= MAX_CAPTURE_BYTES;
+
   res.end();
+
+  if (!complete) {
+    return undefined;
+  }
+
+  const text = Buffer.concat(captured).toString('utf8');
+
+  return DONE_PATTERN.test(text) ? text : undefined;
 }

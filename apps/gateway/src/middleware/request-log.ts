@@ -22,7 +22,7 @@ export function requestLogging(service: RequestLogService): RequestHandler {
         promptTokens: context.usage?.prompt_tokens ?? null,
         completionTokens: context.usage?.completion_tokens ?? null,
         latencyMs: Math.round(performance.now() - startedAt),
-        cacheStatus: 'none',
+        cacheStatus: context.cacheStatus ?? 'none',
         statusCode: res.writableFinished ? res.statusCode : CLIENT_CLOSED_REQUEST,
         createdAt: new Date().toISOString(),
       });
