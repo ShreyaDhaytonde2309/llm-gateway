@@ -41,7 +41,7 @@ flowchart LR
 | POST | `/v1/chat/completions` | Chat completion |
 | POST | `/v1/keys` | Create an API key |
 | DELETE | `/v1/keys/:id` | Revoke an API key |
-| GET | `/v1/usage` | Usage and cost summary |
+| GET | `/v1/usage` | Usage, cost and latency summary, with optional `from`, `to` and `api_key_id` (admin token) |
 
 ## Data Model
 
@@ -150,3 +150,8 @@ llm-gateway/
 | The backup receives the same model name | The backup is an OpenAI-compatible provider that serves the model names clients already use |
 | Embeddings use the primary provider only | Vectors from different models are not comparable |
 | The answering provider is reported in X-Provider and logged | request_logs.provider says who answered, and is null for cache hits and failed requests |
+| Usage is guarded by the admin token | The dashboard is an operator view that can look at any key, like key management |
+| One usage call returns everything the dashboard shows | Totals, breakdowns and the time series come from one request and one time range |
+| The time series is bucketed by the server and gaps are zero-filled | Ranges up to two days use hours and longer ranges use days, so a chart has at most 367 points |
+| Cache hit rate is hits divided by hits plus misses | Bypassed and failed requests never consulted the cache, so they do not count |
+| Latency is reported as average and p95 | A few slow requests show up in p95 without hiding in the average |
