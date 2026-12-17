@@ -1,23 +1,30 @@
 import { env } from '../config/env.js';
-import { HttpError } from '../utils/http-error.js';
 import { OpenAiProvider } from './openai.js';
+import { ProviderRouter } from './router.js';
 import type { Provider } from './types.js';
 
-function unconfigured(): Promise<never> {
-  return Promise.reject(new HttpError(503, 'No provider configured'));
+const MS_PER_SECOND = 1000;
+
+export interface Providers {
+  router: ProviderRouter;
+  embedder: Pick<Provider, 'embed'> | undefined;
 }
 
-export function createProvider(): Provider {
+export function createProviders(): Providers {
   const { apiKey, baseUrl, embeddingModel } = env.openai;
+  const { fallback } = env;
+  const primary =
+    apiKey === undefined
+      ? undefined
+      : new OpenAiProvider('openai', apiKey, baseUrl, embeddingModel);
+  const backup =
+    fallback === undefined
+      ? undefined
+      : new OpenAiProvider(fallback.name, fallback.apiKey, fallback.baseUrl, embeddingModel);
+  const ordered = [primary, backup].filter((provider) => provider !== undefined);
 
-  if (apiKey === undefined) {
-    return {
-      name: 'unconfigured',
-      chat: unconfigured,
-      chatStream: unconfigured,
-      embed: unconfigured,
-    };
-  }
-
-  return new OpenAiProvider(apiKey, baseUrl, embeddingModel);
+  return {
+    router: new ProviderRouter(ordered, env.provider.cooldownSeconds * MS_PER_SECOND),
+    embedder: primary,
+  };
 }

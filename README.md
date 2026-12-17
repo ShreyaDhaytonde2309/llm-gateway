@@ -54,8 +54,8 @@ flowchart LR
 
 - [x] Architecture
 - [x] Core proxy and streaming
-- [ ] Authentication and rate limiting
-- [ ] Caching and fallback
+- [x] Authentication and rate limiting
+- [x] Caching and fallback
 - [ ] Dashboard
 - [ ] CI/CD and deployment
 

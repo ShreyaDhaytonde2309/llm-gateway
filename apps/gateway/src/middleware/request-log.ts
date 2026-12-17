@@ -19,6 +19,7 @@ export function requestLogging(service: RequestLogService): RequestHandler {
       void service.record({
         apiKeyId: context.apiKey.id,
         model: (context.model ?? 'unknown').slice(0, MAX_MODEL_LENGTH),
+        provider: context.provider ?? null,
         promptTokens: context.usage?.prompt_tokens ?? null,
         completionTokens: context.usage?.completion_tokens ?? null,
         latencyMs: Math.round(performance.now() - startedAt),

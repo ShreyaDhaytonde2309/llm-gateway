@@ -65,6 +65,7 @@ erDiagram
         bigint id PK
         bigint api_key_id FK
         string model
+        string provider
         int prompt_tokens
         int completion_tokens
         decimal cost_usd
@@ -143,3 +144,9 @@ llm-gateway/
 | Semantic cache uses cosine similarity with a strict default threshold of 0.92 | A near miss is cheaper than a wrong answer, and SEMANTIC_CACHE_THRESHOLD tunes it |
 | Semantic hits report SEMANTIC_HIT and are logged as semantic_hit | A hit by meaning is told apart from an exact hit in headers and logs |
 | Semantic cache fails open and is off without CHROMA_URL | A ChromaDB or embeddings outage is treated as a miss and never fails a request |
+| Fallback happens only on provider failures | Connection errors, timeouts, 5xx, 429, 401, 403 and invalid responses try the next provider, while other 4xx errors are the request's fault and are returned as they are |
+| A failed provider is skipped for a cooldown | During an outage requests go straight to the backup instead of waiting on the failing provider, and a provider on cooldown is still tried last |
+| Streams fall back only before the first byte | Once bytes reach the client the stream cannot move to another provider |
+| The backup receives the same model name | The backup is an OpenAI-compatible provider that serves the model names clients already use |
+| Embeddings use the primary provider only | Vectors from different models are not comparable |
+| The answering provider is reported in X-Provider and logged | request_logs.provider says who answered, and is null for cache hits and failed requests |

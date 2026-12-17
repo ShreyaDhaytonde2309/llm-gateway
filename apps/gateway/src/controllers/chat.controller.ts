@@ -38,21 +38,25 @@ export function createChatController(service: ChatService) {
       const tap = createUsageTap(request.stream_options?.include_usage === true);
 
       context.cacheStatus = result.cacheStatus;
+      context.provider = result.provider;
       res.setHeader('X-Cache', result.cacheStatus.toUpperCase());
+      res.setHeader('X-Provider', result.provider);
       startEventStream(res);
 
-      try {
-        const body = await pipeStream(result.stream, res, tap);
+      let body: string | undefined;
 
-        if (body !== undefined) {
-          await result.save(body);
-        }
+      try {
+        body = await pipeStream(result.stream, res, tap);
       } finally {
         const usage = tap.usage();
 
         if (usage !== undefined) {
           context.usage = usage;
         }
+      }
+
+      if (body !== undefined) {
+        await result.save(body);
       }
 
       return;
@@ -64,6 +68,11 @@ export function createChatController(service: ChatService) {
 
     if (result.usage !== undefined) {
       context.usage = result.usage;
+    }
+
+    if (result.provider !== undefined) {
+      context.provider = result.provider;
+      res.setHeader('X-Provider', result.provider);
     }
 
     res.setHeader('X-Cache', result.cacheStatus.toUpperCase());

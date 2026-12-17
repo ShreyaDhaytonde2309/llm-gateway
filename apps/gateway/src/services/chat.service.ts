@@ -1,6 +1,7 @@
 import type { ExactCache } from '../cache/exact-cache.js';
 import type { SemanticCache, SemanticHandle } from '../cache/semantic-cache.js';
-import type { ChatStream, Provider } from '../providers/types.js';
+import type { ProviderRouter } from '../providers/router.js';
+import type { ChatStream } from '../providers/types.js';
 import type { ChatRequest, Usage } from '../types/chat.js';
 import type { CacheStatus } from '../types/request-log.js';
 
@@ -13,6 +14,7 @@ export interface CompletionResult {
   body: string;
   usage: Usage | undefined;
   cacheStatus: CacheStatus;
+  provider: string | undefined;
 }
 
 export type StreamResult =
@@ -21,6 +23,7 @@ export type StreamResult =
       kind: 'live';
       stream: ChatStream;
       cacheStatus: CacheStatus;
+      provider: string;
       save: (body: string) => Promise<void>;
     };
 
@@ -34,7 +37,7 @@ const NO_LOOKUP: Lookup = { hit: undefined, handle: undefined };
 
 export class ChatService {
   constructor(
-    private readonly provider: Provider,
+    private readonly router: ProviderRouter,
     private readonly exact: ExactCache,
     private readonly semantic: SemanticCache | undefined,
   ) {}
@@ -43,15 +46,20 @@ export class ChatService {
     const { hit, handle } = await this.find(request, scope);
 
     if (hit !== undefined) {
-      return { body: hit.body, usage: NO_USAGE, cacheStatus: hit.status };
+      return { body: hit.body, usage: NO_USAGE, cacheStatus: hit.status, provider: undefined };
     }
 
-    const completion = await this.provider.chat(request);
+    const { provider, value: completion } = await this.router.chat(request);
     const body = JSON.stringify(completion);
 
     void this.persist(request, scope, handle, body);
 
-    return { body, usage: completion.usage, cacheStatus: scope.bypass ? 'bypass' : 'miss' };
+    return {
+      body,
+      usage: completion.usage,
+      cacheStatus: scope.bypass ? 'bypass' : 'miss',
+      provider,
+    };
   }
 
   async stream(request: ChatRequest, scope: CacheScope): Promise<StreamResult> {
@@ -61,11 +69,12 @@ export class ChatService {
       return { kind: 'cached', body: hit.body, usage: NO_USAGE, cacheStatus: hit.status };
     }
 
-    const stream = await this.provider.chatStream(request);
+    const { provider, value: stream } = await this.router.chatStream(request);
 
     return {
       kind: 'live',
       stream,
+      provider,
       cacheStatus: scope.bypass ? 'bypass' : 'miss',
       save: (body) => this.persist(request, scope, handle, body),
     };
