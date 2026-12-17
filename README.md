@@ -4,6 +4,7 @@
 
 **One API for multiple LLM providers, with rate limiting, caching, fallback and cost tracking.**
 
+[![CI](https://github.com/ShreyaDhaytonde2309/llm-gateway/actions/workflows/ci.yml/badge.svg)](https://github.com/ShreyaDhaytonde2309/llm-gateway/actions/workflows/ci.yml)
 ![Status](https://img.shields.io/badge/status-in%20development-orange)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
 ![Express](https://img.shields.io/badge/Express-000000?logo=express&logoColor=white)

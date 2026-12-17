@@ -155,3 +155,5 @@ llm-gateway/
 | The time series is bucketed by the server and gaps are zero-filled | Ranges up to two days use hours and longer ranges use days, so a chart has at most 367 points |
 | Cache hit rate is hits divided by hits plus misses | Bypassed and failed requests never consulted the cache, so they do not count |
 | Latency is reported as average and p95 | A few slow requests show up in p95 without hiding in the average |
+| CI runs the same npm scripts used locally | A check that passes on a laptop passes in CI, and changing a script changes both |
+| CI applies the migrations to an empty MySQL database twice | A broken migration fails the pull request, and the second run shows the runner skips applied files |
