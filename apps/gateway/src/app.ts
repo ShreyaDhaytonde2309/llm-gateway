@@ -9,7 +9,7 @@ import { adminAuth, apiKeyAuth } from './middleware/auth.js';
 import { errorHandler, notFound } from './middleware/errors.js';
 import { rateLimit } from './middleware/rate-limit.js';
 import { requestLogging } from './middleware/request-log.js';
-import { createProvider } from './providers/index.js';
+import { createProviders } from './providers/index.js';
 import { RequestLogQueue } from './queue/request-log-queue.js';
 import { redis } from './redis/client.js';
 import { TokenBucketLimiter } from './redis/token-bucket-limiter.js';
@@ -25,11 +25,11 @@ import { RequestLogService } from './services/request-log.service.js';
 export function createApp(): Express {
   const app = express();
   const apiKeyService = new ApiKeyService(new ApiKeyRepository(pool));
-  const provider = createProvider();
+  const { router, embedder } = createProviders();
   const chatService = new ChatService(
-    provider,
+    router,
     new ExactCache(redis, env.cache.ttlSeconds),
-    createSemanticCache(provider),
+    createSemanticCache(embedder),
   );
   const requestLogService = new RequestLogService(new RequestLogQueue(redis));
   const rateLimitService = new RateLimitService(new TokenBucketLimiter(redis));

@@ -1,15 +1,14 @@
 import { chatCompletionSchema, type ChatCompletion, type ChatRequest } from '../types/chat.js';
 import { embeddingResponseSchema } from '../types/embedding.js';
-import { HttpError } from '../utils/http-error.js';
+import { isRetryableStatus, ProviderError } from './provider-error.js';
 import type { ChatStream, Provider } from './types.js';
 
 const CONNECT_TIMEOUT_MS = 60_000;
 const EMBEDDING_TIMEOUT_MS = 10_000;
 
 export class OpenAiProvider implements Provider {
-  readonly name = 'openai';
-
   constructor(
+    readonly name: string,
     private readonly apiKey: string,
     private readonly baseUrl: string,
     private readonly embeddingModel: string,
@@ -20,7 +19,7 @@ export class OpenAiProvider implements Provider {
     const parsed = chatCompletionSchema.safeParse(await response.json().catch(() => undefined));
 
     if (!parsed.success) {
-      throw new HttpError(502, 'Provider returned an invalid response');
+      throw new ProviderError('Provider returned an invalid response', true);
     }
 
     return parsed.data;
@@ -34,7 +33,7 @@ export class OpenAiProvider implements Provider {
     );
 
     if (response.body === null) {
-      throw new HttpError(502, 'Provider returned an empty stream');
+      throw new ProviderError('Provider returned an empty stream', true);
     }
 
     return response.body;
@@ -50,7 +49,7 @@ export class OpenAiProvider implements Provider {
     const first = parsed.success ? parsed.data.data[0] : undefined;
 
     if (first === undefined) {
-      throw new HttpError(502, 'Provider returned an invalid response');
+      throw new ProviderError('Provider returned an invalid response', true);
     }
 
     return first.embedding;
@@ -75,14 +74,17 @@ export class OpenAiProvider implements Provider {
         signal: controller.signal,
       });
     } catch {
-      throw new HttpError(502, 'Provider unreachable');
+      throw new ProviderError('Provider unreachable', true);
     } finally {
       clearTimeout(timer);
     }
 
     if (!response.ok) {
       await response.body?.cancel();
-      throw new HttpError(502, `Provider returned status ${String(response.status)}`);
+      throw new ProviderError(
+        `Provider returned status ${String(response.status)}`,
+        isRetryableStatus(response.status),
+      );
     }
 
     return response;

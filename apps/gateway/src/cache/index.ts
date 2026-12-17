@@ -10,14 +10,16 @@ function collectionNameFor(model: string): string {
     .replace(/[^a-zA-Z0-9]+$/, '');
 }
 
-export function createSemanticCache(provider: Provider): SemanticCache | undefined {
+export function createSemanticCache(
+  embedder: Pick<Provider, 'embed'> | undefined,
+): SemanticCache | undefined {
   const { url } = env.chroma;
 
-  if (url === undefined || env.openai.apiKey === undefined) {
+  if (url === undefined || embedder === undefined) {
     return undefined;
   }
 
-  return new SemanticCache(provider, {
+  return new SemanticCache(embedder, {
     url,
     collectionName: collectionNameFor(env.openai.embeddingModel),
     ttlSeconds: env.cache.ttlSeconds,

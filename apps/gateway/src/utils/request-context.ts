@@ -8,6 +8,7 @@ export interface RequestContext {
   model?: string;
   usage?: Usage;
   cacheStatus?: CacheStatus;
+  provider?: string;
 }
 
 const contexts = new WeakMap<Response, RequestContext>();
