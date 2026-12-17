@@ -155,5 +155,12 @@ llm-gateway/
 | The time series is bucketed by the server and gaps are zero-filled | Ranges up to two days use hours and longer ranges use days, so a chart has at most 367 points |
 | Cache hit rate is hits divided by hits plus misses | Bypassed and failed requests never consulted the cache, so they do not count |
 | Latency is reported as average and p95 | A few slow requests show up in p95 without hiding in the average |
+| The dashboard is a separate Vite app that calls the usage API | The gateway stays an API and the dashboard ships as static files |
+| The dashboard keeps the admin token in sessionStorage | The token is forgotten when the tab closes, and a rejected token returns to the sign-in form |
+| The dashboard proxies /v1 to the gateway in development | The browser sees one origin, so no CORS setup is needed until deployment |
+| Dashboard response shapes are checked with zod | A gateway change that breaks the contract shows as an error instead of a blank chart |
+| Charts are drawn as SVG without a chart library | Hover, keyboard reading and the table view stay small and fully under control |
+| Every chart has a table view and arrow key reading | Values are readable without a mouse or color vision |
+| Times in the dashboard are shown in UTC | The server buckets in UTC, so labels match the data on every machine |
 | CI runs the same npm scripts used locally | A check that passes on a laptop passes in CI, and changing a script changes both |
 | CI applies the migrations to an empty MySQL database twice | A broken migration fails the pull request, and the second run shows the runner skips applied files |
