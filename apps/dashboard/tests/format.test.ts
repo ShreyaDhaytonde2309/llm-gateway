@@ -40,6 +40,17 @@ describe('formatCost', () => {
     expect(formatCost(0.000123)).toBe('$0.00012');
   });
 
+  it('drops trailing zeros below one cent', () => {
+    expect(formatCost(0.00009)).toBe('$0.00009');
+    expect(formatCost(0.009)).toBe('$0.009');
+    expect(formatCost(0.0000099)).toBe('$0.0000099');
+    expect(formatCost(0.000001)).toBe('$0.000001');
+  });
+
+  it('rounds up to one cent at the edge', () => {
+    expect(formatCost(0.0099999)).toBe('$0.01');
+  });
+
   it('does not round a tiny cost down to zero', () => {
     expect(formatCost(0.0000001)).toBe('<$0.000001');
   });

@@ -3,7 +3,10 @@ import { useElementWidth } from '../hooks/useElementWidth';
 import { niceTicks } from '../utils/ticks';
 
 const HEIGHT = 220;
-const MARGIN = { top: 12, right: 12, bottom: 28, left: 52 };
+const MARGIN = { top: 12, right: 12, bottom: 28 };
+const MIN_LEFT_MARGIN = 40;
+const LABEL_CHARACTER_WIDTH = 7;
+const LABEL_PADDING = 4;
 const MIN_LABEL_SPACING = 72;
 const TICK_LABEL_GAP = 8;
 const AXIS_LABEL_OFFSET = 18;
@@ -54,17 +57,22 @@ export function ChartFrame({
   const [active, setActive] = useState<number>();
   const ticks = useMemo(() => niceTicks(max), [max]);
   const top = ticks[ticks.length - 1] ?? 1;
-  const plotWidth = Math.max(0, width - MARGIN.left - MARGIN.right);
+  const widestLabel = Math.max(...ticks.map((tick) => formatTick(tick).length));
+  const left = Math.max(
+    MIN_LEFT_MARGIN,
+    widestLabel * LABEL_CHARACTER_WIDTH + TICK_LABEL_GAP + LABEL_PADDING,
+  );
+  const plotWidth = Math.max(0, width - left - MARGIN.right);
   const plotHeight = HEIGHT - MARGIN.top - MARGIN.bottom;
   const band = count > 0 ? plotWidth / count : 0;
   const baseline = MARGIN.top + plotHeight;
   const geometry: Geometry = {
-    plotLeft: MARGIN.left,
+    plotLeft: left,
     plotTop: MARGIN.top,
     plotWidth,
     plotHeight,
     band,
-    centerX: (index) => MARGIN.left + band * (index + 0.5),
+    centerX: (index) => left + band * (index + 0.5),
     scaleY: (value) => baseline - (value / top) * plotHeight,
   };
   const labelStep = Math.max(1, Math.ceil(MIN_LABEL_SPACING / Math.max(band, 1)));
@@ -124,14 +132,14 @@ export function ChartFrame({
               <g key={tick}>
                 <line
                   className={tick === 0 ? 'baseline' : 'grid'}
-                  x1={MARGIN.left}
-                  x2={MARGIN.left + plotWidth}
+                  x1={left}
+                  x2={left + plotWidth}
                   y1={geometry.scaleY(tick)}
                   y2={geometry.scaleY(tick)}
                 />
                 <text
                   className="axis-text"
-                  x={MARGIN.left - TICK_LABEL_GAP}
+                  x={left - TICK_LABEL_GAP}
                   y={geometry.scaleY(tick)}
                   textAnchor="end"
                   dominantBaseline="middle"
@@ -156,7 +164,7 @@ export function ChartFrame({
             {renderMarks(geometry, active)}
             <rect
               className="hit-area"
-              x={MARGIN.left}
+              x={left}
               y={0}
               width={plotWidth}
               height={HEIGHT}
