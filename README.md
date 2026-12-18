@@ -84,4 +84,6 @@ npm run test:unit
 npm run dev
 npm run dev:dashboard
 npm run worker
+npm run app:up
+npm run app:down
 ```

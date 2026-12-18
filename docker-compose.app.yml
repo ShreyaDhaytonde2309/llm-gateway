@@ -1,0 +1,72 @@
+x-gateway: &gateway
+  build:
+    context: .
+    dockerfile: apps/gateway/Dockerfile
+  image: llm-gateway/gateway
+  env_file:
+    - path: apps/gateway/.env
+      required: false
+  environment:
+    PORT: '3000'
+    DATABASE_URL: mysql://${MYSQL_USER}:${MYSQL_PASSWORD}@mysql:3306/${MYSQL_DATABASE}?allowPublicKeyRetrieval=true
+    REDIS_URL: redis://redis:6379
+    CHROMA_URL: http://chroma:8000
+
+services:
+  migrate:
+    <<: *gateway
+    command: ['node', 'apps/gateway/dist/db/migrate.js']
+    depends_on:
+      mysql:
+        condition: service_healthy
+    restart: 'no'
+
+  gateway:
+    <<: *gateway
+    ports:
+      - '127.0.0.1:3000:3000'
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      chroma:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3000/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+
+  worker:
+    <<: *gateway
+    command: ['node', 'apps/gateway/dist/workers/log-worker.js']
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    stop_grace_period: 10s
+    restart: unless-stopped
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: apps/dashboard/Dockerfile
+    image: llm-gateway/dashboard
+    environment:
+      GATEWAY_URL: http://gateway:3000
+    ports:
+      - '127.0.0.1:8080:80'
+    depends_on:
+      gateway:
+        condition: service_healthy
+    restart: unless-stopped

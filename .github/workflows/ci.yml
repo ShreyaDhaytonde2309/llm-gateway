@@ -100,3 +100,12 @@ jobs:
       - run: npm ci
       - run: npm run migrate
       - run: npm test
+
+  images:
+    name: Docker images build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -f apps/gateway/Dockerfile -t llm-gateway/gateway .
+      - run: docker build -f apps/dashboard/Dockerfile -t llm-gateway/dashboard .

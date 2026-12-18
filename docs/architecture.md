@@ -106,6 +106,7 @@ llm-gateway/
 ├── docs/
 ├── .github/workflows/
 ├── docker-compose.yml
+├── docker-compose.app.yml
 └── README.md
 ```
 
@@ -166,5 +167,10 @@ llm-gateway/
 | Unit tests need no services | npm run test:unit runs anywhere and covers utilities, routing, caching logic, config and the dashboard helpers |
 | Integration tests run the real app with a fake provider | Auth, caching, rate limits, fallback, logging and usage are checked end to end against MySQL and Redis with no call to a real provider |
 | Integration tests use Redis database 15 and delete only the rows they created | Local development data is never touched, and the suite refuses to run against Redis database 0 |
+| The gateway and the log worker share one image | One build serves both, and the command picks the process |
+| Migrations run from the same image as a one-shot job | The schema is applied by the same code that needs it, before the gateway and worker start |
+| Runtime images hold production dependencies only and run as a non-root user | Smaller images with less to attack |
+| Docker builds ignore every .env file | Secrets reach containers only as environment variables, never as image layers |
+| The dashboard image proxies /v1 to the gateway and does not buffer responses | The browser sees one origin as in development, and streamed answers arrive as they are produced |
 | CI runs the same npm scripts used locally | A check that passes on a laptop passes in CI, and changing a script changes both |
 | CI applies the migrations to an empty MySQL database twice | A broken migration fails the pull request, and the second run shows the runner skips applied files |
