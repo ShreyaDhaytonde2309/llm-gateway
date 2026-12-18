@@ -48,7 +48,7 @@ flowchart LR
 |---|---|
 | API | Node.js, TypeScript, Express |
 | Data | MySQL, Redis, ChromaDB |
-| Dashboard | React, Tailwind CSS |
+| Dashboard | React, Vite |
 | DevOps | Docker, GitHub Actions, AWS |
 
 ## Roadmap
@@ -57,7 +57,7 @@ flowchart LR
 - [x] Core proxy and streaming
 - [x] Authentication and rate limiting
 - [x] Caching and fallback
-- [ ] Dashboard
+- [x] Dashboard
 - [ ] CI/CD and deployment
 
 ## Conventions
@@ -80,5 +80,6 @@ npm run lint
 npm run typecheck
 npm run build
 npm run dev
+npm run dev:dashboard
 npm run worker
 ```
