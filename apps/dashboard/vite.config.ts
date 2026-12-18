@@ -1,5 +1,5 @@
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   plugins: [react()],
@@ -8,5 +8,8 @@ export default defineConfig({
     proxy: {
       '/v1': 'http://localhost:3000',
     },
+  },
+  test: {
+    include: ['tests/**/*.test.ts'],
   },
 });

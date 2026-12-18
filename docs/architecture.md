@@ -162,5 +162,9 @@ llm-gateway/
 | Charts are drawn as SVG without a chart library | Hover, keyboard reading and the table view stay small and fully under control |
 | Every chart has a table view and arrow key reading | Values are readable without a mouse or color vision |
 | Times in the dashboard are shown in UTC | The server buckets in UTC, so labels match the data on every machine |
+| Both apps are tested with Vitest | One runner handles the gateway and the dashboard and runs TypeScript without a build |
+| Unit tests need no services | npm run test:unit runs anywhere and covers utilities, routing, caching logic, config and the dashboard helpers |
+| Integration tests run the real app with a fake provider | Auth, caching, rate limits, fallback, logging and usage are checked end to end against MySQL and Redis with no call to a real provider |
+| Integration tests use Redis database 15 and delete only the rows they created | Local development data is never touched, and the suite refuses to run against Redis database 0 |
 | CI runs the same npm scripts used locally | A check that passes on a laptop passes in CI, and changing a script changes both |
 | CI applies the migrations to an empty MySQL database twice | A broken migration fails the pull request, and the second run shows the runner skips applied files |
