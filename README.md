@@ -49,7 +49,7 @@ flowchart LR
 | API | Node.js, TypeScript, Express |
 | Data | MySQL, Redis, ChromaDB |
 | Dashboard | React, Vite |
-| DevOps | Docker, GitHub Actions, AWS |
+| DevOps | Docker, GitHub Actions |
 
 ## Roadmap
 
@@ -58,7 +58,7 @@ flowchart LR
 - [x] Authentication and rate limiting
 - [x] Caching and fallback
 - [x] Dashboard
-- [ ] CI/CD and deployment
+- [x] Tests, CI and Docker images
 
 ## Conventions
 
