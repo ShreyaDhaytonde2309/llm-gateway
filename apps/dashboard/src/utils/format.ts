@@ -62,7 +62,7 @@ export function formatCost(value: number): string {
     return '<$0.000001';
   }
 
-  return value < SMALL_COST ? `$${value.toPrecision(2)}` : currency.format(value);
+  return value < SMALL_COST ? `$${String(Number(value.toPrecision(2)))}` : currency.format(value);
 }
 
 export function formatPercent(rate: number | null): string {

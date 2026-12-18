@@ -250,7 +250,7 @@ h2 {
   gap: 12px;
 }
 
-@media (max-width: 1000px) {
+@media (max-width: 1180px) {
   .tiles {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -263,6 +263,7 @@ h2 {
 }
 
 .tile {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -278,9 +279,10 @@ h2 {
 }
 
 .tile-value {
-  font-size: 28px;
+  font-size: clamp(18px, 15cqw, 28px);
   font-weight: 600;
   line-height: 1.15;
+  white-space: nowrap;
 }
 
 .tile-note {
