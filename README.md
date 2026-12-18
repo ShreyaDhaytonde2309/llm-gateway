@@ -79,6 +79,8 @@ npm run migrate
 npm run lint
 npm run typecheck
 npm run build
+npm test
+npm run test:unit
 npm run dev
 npm run dev:dashboard
 npm run worker
